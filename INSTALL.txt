@@ -62,3 +62,22 @@ If not, you will have to provide the header and library locations using the
 
 Where ``<graphviz_install>`` is the location where graphviz was installed on
 your system.
+
+System Libraries vs. Packaged Libraries
+---------------------------------------
+
+The PyGraphviz wheels package all necessary libraries for rendering dot files
+into various imaging formats.
+On Linux, the packaged version of some libraries may conflict with system
+libraries (e.g. ``fontconfig``) when versions differ, resulting in warnings and
+potentially incorrect renderings.
+
+In such cases, one option is to install using system libraries instead of those
+packaged in the wheel.
+You can do so with::
+
+   pip install --no-binary=pygraphviz pygraphviz
+
+This will force the installation to use the system version of all libraries.
+Note that doing so also requires Graphviz to be installed on the system,
+see `Install from Source`_.
