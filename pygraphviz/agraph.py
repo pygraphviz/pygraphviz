@@ -1934,7 +1934,7 @@ class Attribute(MutableMapping):
         if not isinstance(value, str):
             value = str(value)
         ghandle = gv.agroot(self.handle)  # get root graph
-        if ghandle == self.handle:
+        if self.type != 0 or ghandle == self.handle:
             gv.agattr_label(
                 self.handle,
                 self.type,
