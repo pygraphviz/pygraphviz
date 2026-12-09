@@ -301,6 +301,14 @@ int      agsafeset(void *obj, char *name, char *value, char *def);
 %inline %{
   Agsym_t *agattr_label(Agraph_t *g, int kind, char *name, char *val)
 {
+    Agraph_t *root = agroot(g);
+    /* A new attribute is declared on the root even when agattr is called
+     * on a subgraph. Keep its root default empty before setting the local one. */
+    if (g != root && !agattr(g, kind, name, NULL)) {
+        if (!agattr(root, kind, name, "")) {
+            return NULL;
+        }
+    }
     val = htmlize(g, name, val);
     return agattr(g, kind, name, val);
 }
