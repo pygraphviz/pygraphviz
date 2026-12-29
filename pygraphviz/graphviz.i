@@ -39,14 +39,18 @@ static PyMutex pygraphviz_lock = {0};
     else {
         // work around to get hold of FILE*
         fd = PyObject_AsFileDescriptor($input);
+        if (fd < 0) SWIG_fail;
 
         mode_obj = PyObject_GetAttrString($input, "mode");
+        if (!mode_obj) SWIG_fail;
         mode_byte_obj = PyUnicode_AsUTF8String(mode_obj);
+        Py_DECREF(mode_obj);
+        if (!mode_byte_obj) SWIG_fail;
 
         mode = PyBytes_AsString(mode_byte_obj);
         $1 = fdopen(dup(fd), mode);
-        Py_XDECREF(mode_obj);
         Py_XDECREF(mode_byte_obj);
+        if (!$1) { PyErr_SetFromErrno(PyExc_OSError); SWIG_fail; }
     }
 }
 
@@ -55,14 +59,18 @@ static PyMutex pygraphviz_lock = {0};
     else {
         // work around to get hold of FILE*
         fd = PyObject_AsFileDescriptor($input);
+        if (fd < 0) SWIG_fail;
 
         mode_obj = PyObject_GetAttrString($input, "mode");
+        if (!mode_obj) SWIG_fail;
         mode_byte_obj = PyUnicode_AsUTF8String(mode_obj);
+        Py_DECREF(mode_obj);
+        if (!mode_byte_obj) SWIG_fail;
 
         mode = PyBytes_AsString(mode_byte_obj);
         $1 = fdopen(dup(fd), mode);
-        Py_XDECREF(mode_obj);
         Py_XDECREF(mode_byte_obj);
+        if (!$1) { PyErr_SetFromErrno(PyExc_OSError); SWIG_fail; }
     }
 }
 

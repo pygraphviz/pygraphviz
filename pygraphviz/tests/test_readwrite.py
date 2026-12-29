@@ -1,3 +1,6 @@
+import bz2
+import gzip
+import io
 import os
 
 import pytest
@@ -75,3 +78,47 @@ def test_readwrite_pathobj(tmp_path):
 def test_sequential_reads_windows():
     for _ in range(512):
         pgv.AGraph("digraph {1 -> 2}")
+
+
+@pytest.mark.parametrize("make", [io.StringIO, lambda s: io.BytesIO(s.encode())])
+def test_file_like_objects(make):
+    """See gh-548"""
+    A = pgv.AGraph(file=make("graph { a -- b }"))
+    assert A.nodes() == ["a", "b"]
+    out = make("")
+    A.write(out)
+    assert out.getvalue() == make(A.to_string()).getvalue()
+
+
+@pytest.mark.parametrize("module", [gzip, bz2])
+def test_compressed_files(tmp_path, module):
+    A = pgv.AGraph('graph { a [label="é"]; a -- b }')
+    path = str(tmp_path / f"graph.dot.{'gz' if module is gzip else 'bz2'}")
+    A.write(path)
+    assert module.open(path).read().decode() == A.to_string()
+    assert pgv.AGraph(path) == A
+    with module.open(path, "wb") as fh:
+        A.write(fh)
+    with module.open(path) as fh:
+        assert pgv.AGraph(file=fh) == A
+
+
+def test_text_file_encoding_is_ignored(tmp_path):
+    """Graphviz wants the graph's charset, whatever encoding the file was opened with."""
+    A = pgv.AGraph('graph { a [label="Á"] }')
+    path = tmp_path / "graph.dot"
+    with path.open("w", encoding="ascii") as fh:
+        A.write(fh)
+    assert path.read_text(encoding="utf-8") == A.to_string()
+    with path.open(encoding="ascii") as fh:
+        B = pgv.AGraph(file=fh)
+    assert B.get_node("a").attr["label"] == "Á"
+
+
+def test_wrapper_rejects_file_like_objects():
+    """The C wrapper used to crash - see gh-548."""
+    A = pgv.AGraph("graph { a -- b }")
+    with pytest.raises(OSError):
+        pgv.graphviz.agread(io.StringIO("graph { a }"), None)
+    with pytest.raises(OSError):
+        pgv.graphviz.agwrite(A.handle, io.StringIO())

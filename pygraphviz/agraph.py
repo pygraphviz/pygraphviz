@@ -1252,6 +1252,14 @@ class AGraph:
         """
         fh = self._get_fh(path)
         try:
+            if not self._is_real_file(fh):
+                # copy the data to a real file, e.g. from StringIO or .gz
+                data = getattr(fh, "buffer", fh).read()
+                with tempfile.TemporaryFile() as real_file:
+                    real_file.write(data.encode() if isinstance(data, str) else data)
+                    real_file.seek(0)
+                    self.read(real_file)
+                return
             self._close_handle()
             try:
                 self.handle = gv.agread(fh, None)
@@ -1282,7 +1290,16 @@ class AGraph:
         if not isinstance(fh, io.IOBase | tempfile._TemporaryFileWrapper):
             raise TypeError(f"{fh} is not a file handle")
         try:
-            gv.agwrite(self.handle, fh)
+            if self._is_real_file(fh):
+                gv.agwrite(self.handle, fh)
+            else:
+                text = self.to_string()
+                fh.flush()
+                out = getattr(fh, "buffer", fh)
+                try:
+                    out.write(text.encode(self.encoding))
+                except TypeError:  # it only takes text, e.g. StringIO
+                    out.write(text)
         except OSError:
             print("IO error writing file")
         finally:
@@ -1683,6 +1700,14 @@ class AGraph:
                 key, val = value.split("=")
                 self.edge_attr[key] = val
         return format, prog
+
+    @staticmethod
+    def _is_real_file(fh):
+        """Whether Graphviz can use fh itself. It can't use StringIO or GzipFile."""
+        binary = getattr(fh, "buffer", fh)
+        raw = getattr(binary, "raw", binary)
+        mode = getattr(fh, "mode", "")
+        return isinstance(raw, io.FileIO) and mode[:1] in ("r", "w", "a")
 
     def _get_fh(self, path, mode="r"):
         """Return a file handle for given path.
