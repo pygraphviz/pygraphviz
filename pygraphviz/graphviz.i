@@ -74,6 +74,15 @@ static PyMutex pygraphviz_lock = {0};
     if ($1) fclose($1);
 }
 
+/* A closed AGraph has handle None, which SWIG converts to NULL. Graphviz does not
+   check for that, so raise here instead of crashing. */
+%typemap(check) Agraph_t *, void * {
+  if (!$1) {
+    SWIG_exception_fail(SWIG_ValueError,
+        "operation on a graph that was closed or failed to load");
+  }
+}
+
 /* Hold the lock around every wrapped call. The function-specific %exception
    blocks below replace this one, so each of them must lock and unlock as well
    (unlocking right after $action, before any SWIG_fail). They use SWIG_fail

@@ -1025,6 +1025,7 @@ class AGraph:
             if self.handle is not None:
                 gv.agclose(self.handle)
                 self.handle = None
+                self._update_handle_references()
             self._owns_handle = False
         else:
             self.handle = None

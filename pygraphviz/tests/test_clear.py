@@ -1,3 +1,5 @@
+import pytest
+
 import pygraphviz as pgv
 
 
@@ -29,3 +31,21 @@ def test_clear_graph_attributes():
     assert A.nodes() == []
     assert A.node_attr.keys() in ([], ["label"])
     assert A.graph_attr.keys() == []
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        str,
+        len,
+        pgv.AGraph.nodes,
+        pgv.AGraph.layout,
+        lambda A: A.graph_attr.update(color="red"),
+        lambda A: A.node_attr.keys(),
+    ],
+)
+def test_closed_graph_raises(use):
+    A = pgv.AGraph("graph { a }")
+    A.close()
+    with pytest.raises(ValueError, match="closed"):
+        use(A)
