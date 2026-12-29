@@ -70,3 +70,20 @@ def test_html():
       a -- b [label=<Hello<BR/>Edge>];
     }"""
     assert stringify(G) == " ".join(ans.split())
+
+
+def test_edge_endpoint_labels():
+    graph = pgv.AGraph(directed=True)
+    graph.edge_attr.update(headlabel="<<B>Head</B>>", taillabel="tail text")
+    graph.add_edge("a", "b", headlabel="head text", taillabel="<<I>Tail</I>>")
+    dot = stringify(graph)
+    assert 'edge [headlabel=<<B>Head</B>>, taillabel="tail text"]' in dot
+    assert 'a -> b [headlabel="head text", taillabel=<<I>Tail</I>>]' in dot
+
+
+def test_endpoint_names_on_other_objects():
+    graph = pgv.AGraph(headlabel="<graph metadata>")
+    graph.add_node("a", taillabel="<node metadata>")
+    dot = stringify(graph)
+    assert 'headlabel="<graph metadata>"' in dot
+    assert 'taillabel="<node metadata>"' in dot

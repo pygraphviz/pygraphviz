@@ -271,15 +271,20 @@ int      agsafeset(void *obj, char *name, char *value, char *def);
   /** create a string as an internally cached HTML-like string, if necessary
    *
    * @param g Graph with which to associated new strings
+   * @param kind Graphviz object kind for this attribute
    * @param name Name of an attribute being created
    * @param val Value of the attribute being created
    * @return The equivalent of `val`, as a plain string or HTML-like string, as relevant
    */
-  static char *htmlize(Agraph_t *g, const char *name, char *val) {
+  static char *htmlize(Agraph_t *g, int kind, const char *name, char *val) {
     size_t len;
     char *hs;
 
-    if (val[0] == '<' && (strcmp(name, "label") == 0 || strcmp(name, "xlabel") == 0)) {
+    int is_edge = kind == AGEDGE || kind == AGINEDGE;
+
+    if (val[0] == '<' &&
+        (strcmp(name, "label") == 0 || strcmp(name, "xlabel") == 0 ||
+         (is_edge && (strcmp(name, "headlabel") == 0 || strcmp(name, "taillabel") == 0)))) {
       len = strlen(val);
       if (val[len - 1] == '>') {
         hs = malloc(len - 1);
@@ -298,7 +303,7 @@ int      agsafeset(void *obj, char *name, char *value, char *def);
 %inline %{
   int agsafeset_label(Agraph_t *g, void *obj, char *name, char *val, char *def)
 {
-    val = htmlize(g, name, val);
+    val = htmlize(g, agobjkind(obj), name, val);
     return agsafeset(obj, name, val,def);
 }
   %}
@@ -310,7 +315,7 @@ int      agsafeset(void *obj, char *name, char *value, char *def);
 %inline %{
   Agsym_t *agattr_label(Agraph_t *g, int kind, char *name, char *val)
 {
-    val = htmlize(g, name, val);
+    val = htmlize(g, kind, name, val);
     return agattr(g, kind, name, val);
 }
   %}
