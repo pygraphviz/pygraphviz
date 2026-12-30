@@ -61,6 +61,15 @@ def test_name_error():
         A.draw("foo", prog="foo")
 
 
+def test_drawing_after_error(tmp_path):
+    """A failed draw() must not change what the next one draws."""
+    A = pgv.AGraph("digraph { a -> b -> c }")
+    expected = A.draw(format="svg", prog="dot")
+    with pytest.raises(FileNotFoundError):
+        A.draw(tmp_path / "not-exists" / "graph.svg", prog="dot")
+    assert A.draw(format="svg", prog="dot") == expected
+
+
 def test_drawing_no_error_with_no_layout():
     A = pgv.AGraph(name="test graph")
     A.add_path([1, 2, 3, 4])
