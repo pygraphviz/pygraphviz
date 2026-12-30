@@ -1516,18 +1516,17 @@ class AGraph:
         if isinstance(prog, str):
             prog = prog.encode(self.encoding)
 
-        with _layout_lock:
+        with _layout_lock, contextlib.ExitStack() as cleanup:
             gvc = gv.gvContextWithBuiltins()
+            cleanup.callback(gv.gvFreeContext, gvc)
             retval = gv.gvLayout(gvc, self.handle, prog)
             # gvLayout returns -1 if `prog` is not a valid program.
             # TODO: Check other possible return values from gvLayout
             # TODO: Catch/suppress msg on stderr from graphviz
             if retval == -1:
                 raise ValueError(f"Program {prog} is not a valid layout program.")
+            cleanup.callback(gv.gvFreeLayout, gvc, self.handle)
             gv.gvRender(gvc, self.handle, format=b"dot")
-
-            gv.gvFreeLayout(gvc, self.handle)
-            gv.gvFreeContext(gvc)
 
         self.has_layout = True
         return
@@ -1617,9 +1616,10 @@ class AGraph:
         if isinstance(prog, str):
             prog = prog.encode(self.encoding)
 
-        with _layout_lock:
+        with _layout_lock, contextlib.ExitStack() as cleanup:
             # Start the drawing
             gvc = gv.gvContextWithBuiltins()
+            cleanup.callback(gv.gvFreeContext, gvc)
             G = self.handle
 
             # Layout
@@ -1631,6 +1631,7 @@ class AGraph:
                 raise ValueError(
                     f"Can't find prog={prog} in this graphviz installation"
                 )
+            cleanup.callback(gv.gvFreeLayout, gvc, G)
 
             # Render
             if path is None or hasattr(path, "write"):
@@ -1640,8 +1641,7 @@ class AGraph:
                         f"Graphviz Error creating dot representation:{out[0]}"
                     )
                 err, dot_string = out
-                gv.gvFreeLayout(gvc, G)
-                gv.gvFreeContext(gvc)
+                cleanup.close()
                 if path is None:
                     return dot_string
                 path.write(dot_string)
@@ -1654,8 +1654,6 @@ class AGraph:
                 raise ValueError("Graphviz raised a render error. Maybe bad format?")
             if isinstance(path, str):
                 fh.close()
-            gv.gvFreeLayout(gvc, G)
-            gv.gvFreeContext(gvc)
 
     # some private helper functions
 
